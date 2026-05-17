@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống 174 Câu Trắc Nghiệm Nhận Thức Dược Liệu</title>
+    <style>
+        :root {
+            --primary: #1b5e20;
+            --primary-light: #e8f5e9;
+            --secondary: #0288d1;
+            --chemical: #f57c00;
+            --action: #7b1fa2;
+            --bg: #f4f6f8;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 25px 15px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .header h1 { margin: 0; font-size: 22px; text-transform: uppercase; }
+        .header p { margin: 8px 0 0 0; font-size: 14px; opacity: 0.9; }
+
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px 80px 15px;
+        }
+
+        .question-block {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 5px solid #ccc;
+            transition: transform 0.2s;
+        }
+
+        .question-block.type-bp { border-left-color: var(--secondary); }
+        .question-block.type-tphh { border-left-color: var(--chemical); }
+        .question-block.type-cd { border-left-color: var(--action); }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 16px;
+            line-height: 1.5;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: white;
+            font-weight: bold;
+            margin-right: 8px;
+            text-transform: uppercase;
+        }
+        .badge.bp { background: var(--secondary); }
+        .badge.tphh { background: var(--chemical); }
+        .badge.cd { background: var(--action); }
+
+        /* Khung Tải Ảnh Biến Thiên */
+        .image-wrapper {
+            border: 2px dashed #ccc;
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+            position: relative;
+            cursor: pointer;
+        }
+        .image-wrapper:hover { border-color: var(--primary); background: var(--primary-light); }
+        .image-wrapper input[type="file"] {
+            position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;
+        }
+        .image-wrapper img { max-width: 100%; max-height: 220px; display: none; border-radius: 4px; margin-top: 5px; }
+        .image-wrapper span { font-size: 13px; color: #666; }
+
+        .answers { list-style: none; padding: 0; margin: 0; }
+        .answers li { margin-bottom: 10px; }
+        .answers label {
+            display: flex; align-items: center; padding: 12px; border: 1px solid #e0e0e0;
+            border-radius: 6px; cursor: pointer; background: #fff; transition: all 0.2s;
+            font-size: 15px;
+        }
+        .answers label:hover { background: var(--primary-light); border-color: var(--primary); }
+        .answers input { margin-right: 12px; transform: scale(1.15); flex-shrink: 0; }
+
+        /* Định dạng sau khi chấm điểm */
+        .correct-ans { background-color: #c8e6c9 !important; border-color: #4caf50 !important; font-weight: bold; }
+        .wrong-ans { background-color: #ffcdd2 !important; border-color: #f44336 !important; }
+
+        .footer-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; padding: 15px; border-top: 1px solid #ddd;
+            display: flex; justify-content: center; box-shadow: 0 -3px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 12px 40px;
+            font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; max-width: 400px;
+        }
+        .btn:hover { background: #134517; }
+
+        #result-box {
+            display: none; background: #e8f5e9; color: #1b5e20;
+            padding: 20px; border-radius: 8px; border: 1px solid #c8e6c9;
+            text-align: center; margin-bottom: 30px; font-size: 18px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Hệ Thống Ôn Thi Nhận Thức Dược Liệu</h1>
+    <p>Trọn bộ 174 câu hỏi quét sạch 58 dược liệu theo 3 tiêu chí cốt lõi: Bộ phận dùng, TPHH & Công dụng</p>
+</div>
+
+<div class="container">
+    <div id="result-box"></div>
+    <form id="quizForm">
+        <div id="quiz-holder"></div>
+        <div class="footer-bar">
+            <button type="button" class="btn" onclick="checkAnswers()">Nộp Bài Chấm Điểm</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Dữ liệu chính xác và đầy đủ của 58 vị thuốc
+    const rawData = [
+        {id:1, name:"Ba kích", bp:"Rễ", tphh:"Anthranoid", cd:"Tăng nhu động ruột, giảm huyết áp. YHCT: thuốc bổ dương, bổ gân cốt, bổ trí não, chữa cao huyết áp"},
+        {id:2, name:"Bách bộ", bp:"Rễ củ", tphh:"Alkaloid (tuberstemonin LG)", cd:"Giảm ho, long đờm, kháng khuẩn. Giảm hoạt động của giun đũa, giun kim"},
+        {id:3, name:"Bạch chỉ", bp:"Rễ", tphh:"Furanocoumarin", cd:"Hạ sốt, giảm đau, chữa cảm sốt nhức đầu. Giãn động mạch vành, kháng khuẩn"},
+        {id:4, name:"Bán hạ", bp:"Thân rễ", tphh:"Alkaloid, tinh dầu", cd:"Chữa nôn trong trường hợp viêm dạ dày"},
+        {id:5, name:"Bồ công anh", bp:"Toàn cây", tphh:"Triterpenoid", cd:"Chữa sưng vú, áp xe, tràng nhạc, mụn nhọt"},
+        {id:6, name:"Can khương", bp:"Thân rễ", tphh:"Tinh dầu", cd:"Làm gia vị, có tác dụng làm ấm, chữa chân tay lạnh, đau bụng đi ngoài"},
+        {id:7, name:"Cam thảo", bp:"Rễ", tphh:"Saponin, flavonoid", cd:"Chữa ho, long đờm, làm tá dược. Chống viêm, chống co thắt, chữa loét dạ dày-ruột"},
+        {id:8, name:"Cát cánh", bp:"Rễ", tphh:"Saponin nhóm oleanan", cd:"Long đờm, chữa ho có đờm. Hạ đường huyết, dịu thần kinh, giảm sốt"},
+        {id:9, name:"Chỉ thực", bp:"Quả non", tphh:"Glycosid, tinh dầu", cd:"Giúp tiêu hóa, lợi tiểu, ra mồ hôi"},
+        {id:10, name:"Chỉ xác", bp:"Quả chưa chín", tphh:"Flavonoid (hesperidin), tinh dầu", cd:"Giúp tiêu hóa, lợi tiểu, ra mồ hôi"},
+        {id:11, name:"Cỏ nhọ nồi", bp:"Toàn cây", tphh:"Coumarin (wedelolacton)", cd:"Cầm máu trong rong kinh, trĩ ra máu, bị thương chảy máu. Chữa ho hen, ho lao, viêm họng"},
+        {id:12, name:"Cúc hoa", bp:"Hoa", tphh:"Carotenoid, tinh dầu, flavonoid", cd:"Chữa cảm lạnh, sốt, hoa mắt, chóng mặt, cao huyết áp"},
+        {id:13, name:"Đại hoàng", bp:"Thân rễ", tphh:"Anthranoid, tannin", cd:"Tăng nhu động ruột, giảm sự tái hấp thu nước. Liều nhỏ giúp tiêu hóa, liều cao có tác dụng xổ"},
+        {id:14, name:"Đại hồi", bp:"Quả", tphh:"Tinh dầu (anethol)", cd:"Giúp tiêu hóa, lợi sữa, giảm đau, giảm nhu động ruột, chữa bệnh tiêu chảy, nôn mửa, ăn không tiêu"},
+        {id:15, name:"Đan sâm", bp:"Rễ", tphh:"Diterpen lacton, phenolic", cd:"Chữa bệnh tim, hồi hộp khó chịu, kinh nguyệt không đều, bế kinh. Tăng cường tuần hoàn máu"},
+        {id:16, name:"Đẳng sâm", bp:"Rễ", tphh:"Saponin, polysaccharid", cd:"Chữa tỳ vị suy kém, cơ thể suy nhược"},
+        {id:17, name:"Đinh hương", bp:"Nụ hoa", tphh:"Tinh dầu (eugenol)", cd:"Dùng trong trường hợp đau bụng lạnh, nôn. Tinh dầu làm thuốc sát trùng, diệt tủy răng, chế kẽm eugenat làm chất hàn răng tạm thời"},
+        {id:18, name:"Đỗ trọng", bp:"Vỏ thân", tphh:"Iridoid glycosid, lignan glycosid", cd:"Chữa các bệnh đau lưng, mỏi gối, phong thấp, tăng huyết áp"},
+        {id:19, name:"Độc hoạt", bp:"Rễ", tphh:"Coumarin", cd:"Chữa phong thấp, đau khớp, đau lưng mỏi gối. Chữa cảm gió, đau đầu, đau răng"},
+        {id:20, name:"Đương quy", bp:"Rễ", tphh:"Tinh dầu, dẫn xuất phtalid", cd:"Thuốc bổ chữa thiếu máu xanh xao, cơ thể gầy yếu, mệt mỏi. Chữa kinh nguyệt không đều, huyết ứ trệ, đau bụng kinh"},
+        {id:21, name:"Hà thủ ô đỏ", bp:"Rễ củ", tphh:"Anthranoid, stilbenoid", cd:"Thuốc bổ gan thận, chữa đau lưng mỏi gối, người râu tóc bạc sớm"},
+        {id:22, name:"Hoài sơn", bp:"Thân rễ", tphh:"Tinh bột, chất nhầy", cd:"Thuốc bổ tỳ bổ thận, chữa lỵ mãn tính, đái đường, mồ hôi trộm, chóng mặt, hoa mắt."},
+        {id:23, name:"Hoàng bá", bp:"Vỏ thân", tphh:"Alkaloid", cd:"Chữa kiết lỵ, tiêu chảy, viêm ống mật, viêm đường tiết niệu"},
+        {id:24, name:"Hoàng cầm", bp:"Rễ", tphh:"Flavonoid (baicalin, scutellarin), tanin", cd:"Chữa sốt cao kéo dài, cảm mạo, rối loạn chức năng hệ thần kinh trung ương"},
+        {id:25, name:"Hoàng kỳ", bp:"Rễ", tphh:"Polysaccharid, saponin", cd:"Chữa bệnh đái tháo đường, phong thấp. Tẩm mật chữa suy nhược lâu ngày, ra nhiều mồ hôi"},
+        {id:26, name:"Hoàng liên", bp:"Thân rễ", tphh:"Alkaloid (berberin)", cd:"Điều trị các bệnh lỵ, tiêu chảy, viêm dạ dày ruột, đau mắt đỏ, viêm tai có mủ"},
+        {id:27, name:"Hòe hoa", bp:"Nụ hoa", tphh:"Flavonoid (rutin), triterpenoid", cd:"Làm bền thành mạch, chống co thắt. Điều trị suy tĩnh mạch, trĩ"},
+        {id:28, name:"Hồng hoa", bp:"Hoa", tphh:"Chalcon (carthamin), flavonoid", cd:"Chữa bế kinh, đau bụng kinh, ứ huyết sau đẻ, viêm tử cung, viêm buồng trứng"},
+        {id:29, name:"Ích mẫu", bp:"Phần trên mặt đất", tphh:"Alkaloid (stachydrin), flavonoid", cd:"Tăng trương lực và tần số co bóp tử cung, an thần, kháng khuẩn"},
+        {id:30, name:"Ké đầu ngựa", bp:"Quả già", tphh:"Diterpen glycosid, iod dạng kết hợp", cd:"Chữa đau đầu do cảm lạnh, viêm xoang chảy nước mũi, chữa mụn nhọt, lở loét, mẩn ngứa. Chữa bệnh bướu cổ do thiểu năng tuyến giáp"},
+        {id:31, name:"Kê huyết đằng", bp:"Thân gỗ", tphh:"Flavonoid, phenolic", cd:"Chữa thiếu máu, đau lưng mỏi gối, kinh nguyệt không đều"},
+        {id:32, name:"Kim ngân hoa", bp:"Nụ hoa", tphh:"Flavonoid", cd:"Kháng khuẩn, kháng virus. Điều trị viêm nhiễm đường hô hấp, viêm da, mụn nhọt"},
+        {id:33, name:"Lạc tiên", bp:"Phần trên mặt đất", tphh:"Alkaloid", cd:"An thần, gây ngủ, chữa suy nhược thần kinh, động kinh, co giật"},
+        {id:34, name:"Ngũ bội tử", bp:"Tổ sâu trên cây Muối", tphh:"Tannin", cd:"Bôi ngoài chữa nhiễm trùng da, vết thương chảy máu. Giải độc khi ngộ độc alkaloid, kim loại nặng qua đường uống"},
+        {id:35, name:"Ngũ gia bì", bp:"Vỏ thân", tphh:"Saponin nhóm ursan và oleanan", cd:"Làm thuốc thông tiểu, chữa phù thũng, phong thấp. Thuốc bổ giúp tiêu hóa"},
+        {id:36, name:"Ngưu tất", bp:"Rễ", tphh:"Saponin khung acid oleanolic", cd:"Hạ cholesterol máu, hạ huyết áp. Chữa đau khớp, đau lưng, bí tiểu. Trợ lực tử cung, chữa mất kinh, đẻ khó"},
+        {id:37, name:"Nhục thung dung", bp:"Toàn cây", tphh:"Glycosid (acteosid)", cd:"Bổ thận, ích tinh, tráng dương, dùng trong trường hợp liệt dương, đau lưng mỏi gối."},
+        {id:38, name:"Phan tả diệp", bp:"Lá chét", tphh:"Anthranoid", cd:"Nhuận tẩy, giúp tiêu hóa"},
+        {id:39, name:"Phụ tử chế", bp:"Rễ củ chế biến", tphh:"Alkaloid (aconitin)", cd:"Phụ tử chế được dùng làm thuốc hồi dương, khử phong hàn, chữa trụy tim mạch, ra nhiều mồ hôi, chân tay giá lạnh"},
+        {id:40, name:"Quế chi", bp:"Cành", tphh:"Tinh dầu (cinnamaldehyd)", cd:"Kích thích tiêu hóa, trợ hô hấp, tuần hoàn, chữa cảm lạnh, tê thấp. Làm gia vị, bảo quản thực phẩm"},
+        {id:41, name:"Quế nhục", bp:"Vỏ thân", tphh:"Tinh dầu (cinnamaldehyd)", cd:"Kích thích tiêu hóa, trợ hô hấp, tuần hoàn, chữa cảm lạnh, tê thấp. Làm gia vị, bảo quản thực phẩm"},
+        {id:42, name:"Sa nhân", bp:"Quả", tphh:"Tinh dầu", cd:"Chữa bụng chướng, đầy bụng, ăn không tiêu, nôn mửa"},
+        {id:43, name:"Sinh địa", bp:"Rễ chưa chế biến", tphh:"Iridoid glycosid (catalpol)", cd:"Chữa sốt, khát nước, đái tháo đường. Chữa thiếu máu, suy nhược cơ thể"},
+        {id:44, name:"Sơn tra", bp:"Quả chín", tphh:"Tannin, acid hữu cơ", cd:"Thuốc bổ tỳ, kích thích tiêu hóa. Chữa các chứng ợ chua, đầy bụng"},
+        {id:45, name:"Tang diệp", bp:"Lá", tphh:"Flavonoid", cd:"Chữa các bệnh đường hô hấp trên, ho khan, chóng mặt, mắt mờ"},
+        {id:46, name:"Thảo quả", bp:"Quả chín", tphh:"Tinh dầu (cineol)", cd:"Làm gia vị, chữa đau bụng, nôn mửa, giúp tiêu hóa"},
+        {id:47, name:"Thảo quyết minh", bp:"Hạt già", tphh:"Anthranoid", cd:"Chữa nhức đầu, mất ngủ. YHCT chữa đau mắt đỏ, mắt mờ, quáng gà"},
+        {id:48, name:"Thiên môn đông", bp:"Rễ", tphh:"Saponin steroid (sarsasapogenin)", cd:"Chữa ho, long đờm"},
+        {id:49, name:"Thục địa", bp:"Rễ chế biến", tphh:"Iridoid glycosid (catalpol)", cd:"Thuốc bổ máu, chữa các chứng suy nhược. Chữa các chứng khó thở, tiểu đường"},
+        {id:50, name:"Tô mộc", bp:"Lõi gỗ", tphh:"Neoflavonoid (brazilin)", cd:"Chữa đau bụng do bế kinh, chữa lỵ ra máu, đau ruột"},
+        {id:51, name:"Toan táo nhân", bp:"Hạt", tphh:"Flavonoid, triterpenoid", cd:"An thần gây ngủ, chữa các chứng khó ngủ, hồi hộp, chữa hen phế quản"},
+        {id:52, name:"Trạch tả", bp:"Thân rễ", tphh:"Tinh bột, triterpenoid", cd:"Làm hạ cholesterol, bảo vệ chức năng gan. Làm thuốc lợi tiểu trong trường hợp tiểu tiện ít, nhiễm trùng đường tiết niệu, phù"},
+        {id:53, name:"Trần bì", bp:"Vỏ quýt phơi khô", tphh:"Tinh dầu", cd:"Giúp tiêu hóa, chữa ăn uống không tiêu, nôn mửa"},
+        {id:54, name:"Tỳ giải", bp:"Thân rễ", tphh:"Saponin nhóm steroid (diosgenin)", cd:"Làm thuốc lợi tiểu, chữa các bệnh đường tiết niệu. Chiết diosgenin làm nguyên liệu bán tổng hợp steroid"},
+        {id:55, name:"Viễn chí", bp:"Rễ", tphh:"Saponin nhóm oleanan", cd:"Chữa ho, long đờm. Điều trị thần kinh suy nhược, hay quên"},
+        {id:56, name:"Xạ can", bp:"Rễ", tphh:"Isoflavonoid (tectorigenin)", cd:"Chữa ho, viêm họng, viêm amiđan có mủ"},
+        {id:57, name:"Xuyên khung", bp:"Thân rễ", tphh:"Dẫn xuất phtalid", cd:"Chữa nhức đầu, hoa mắt, cảm mạo, phong thấp nhức mỏi"},
+        {id:58, name:"Xuyên tâm liên", bp:"Toàn cây", tphh:"Diterpen lacton (andrographolid)", cd:"Nâng cao cơ chế phòng vệ cơ thể, an thần, chống thụ thai. Hạ sốt, chống viêm, kháng khuẩn"}
+    ];
+
+    // Tạo mảng phương án nhiễu ngẫu nhiên từ kho dữ liệu
+    function getDistractors(field, correctValue, count = 3) {
+        let allValues = [...new Set(rawData.map(item => item[field]))].filter(v => v !== correctValue);
+        allValues.sort(() => 0.5 - Math.random());
+        return allValues.slice(0, count);
+    }
+
+    const quizQuestions = [];
+    let qId = 1;
+
+    // QUÉT TOÀN BỘ 58 VỊ THUỐC ĐỂ SINH ĐỦ 174 CÂU HỎI (Mỗi vị thuốc gồm đúng 3 tiêu chí)
+    rawData.forEach(item => {
+        // 1. Dạng câu hỏi BỘ PHẬN DÙNG
+        let bpOptions = [item.bp, ...getDistractors('bp', item.bp)];
+        bpOptions.sort(() => 0.5 - Math.random());
+        quizQuestions.push({
+            id: qId++,
+            type: "bp",
+            badgeText: "Bộ phận dùng",
+            title: `Bộ phận dùng chủ yếu của dược liệu <b>${item.name}</b> là phần nào?`,
+            options: bpOptions,
+            correct: item.bp
+        });
+
+        // 2. Dạng câu hỏi THÀNH PHẦN HOÁ HỌC
+        let tphhOptions = [item.tphh, ...getDistractors('tphh', item.tphh)];
+        tphhOptions.sort(() => 0.5 - Math.random());
+        quizQuestions.push({
+            id: qId++,
+            type: "tphh",
+            badgeText: "Thành phần hoá học",
+            title: `Thành phần hóa học chính có trong dược liệu <b>${item.name}</b> là gì?`,
+            options: tphhOptions,
+            correct: item.tphh
+        });
+
+        // 3. Dạng câu hỏi CÔNG DỤNG CHÍNH
+        let cdOptions = [item.cd, ...getDistractors('cd', item.cd)];
+        cdOptions.sort(() => 0.5 - Math.random());
+        quizQuestions.push({
+            id: qId++,
+            type: "cd",
+            badgeText: "Công dụng chính",
+            title: `Tác dụng hay công dụng chính lâm sàng của vị thuốc <b>${item.name}</b> là gì?`,
+            options: cdOptions,
+            correct: item.cd
+        });
+    });
+
+    // Tráo đổi ngẫu nhiên thứ tự của tất cả 174 câu hỏi để tăng tính khách quan khi học
+    quizQuestions.sort(() => 0.5 - Math.random());
+
+    // Tiến hành Render toàn bộ 174 câu hỏi lên giao diện HTML
+    const holder = document.getElementById('quiz-holder');
+    quizQuestions.forEach((q, idx) => {
+        let labels = ['A', 'B', 'C', 'D'];
+        let htmlOptions = q.options.map((opt, i) => `
+            <li>
+                <label data-ans="${opt.replace(/"/g, '&quot;')}">
+                    <input type="radio" name="question_${q.id}" value="${opt.replace(/"/g, '&quot;')}">
+                    <span>${labels[i]}. ${opt}</span>
+                </label>
+            </td>
+        `).join('');
+
+        let block = document.createElement('div');
+        block.className = `question-block type-${q.type}`;
+        block.id = `block_${q.id}`;
+        block.innerHTML = `
+            <p class="question-title">
+                <span class="badge ${q.type}">${q.badgeText}</span>
+                Câu ${idx + 1}: ${q.title}
+            </p>
+            <div class="image-wrapper">
+                <span>📸 Tải ảnh nhận diện cho vị thuốc này lên</span>
+                <input type="file" accept="image/*" onchange="loadImg(this)">
+                <img>
+            </div>
+            <ul class="answers">${htmlOptions}</ul>
+        `;
+        holder.appendChild(block);
+    });
+
+    // Hàm hiển thị hình ảnh tức thời khi người dùng chọn tệp để ghi nhớ trực quan
+    function loadImg(input) {
+        const wrapper = input.parentElement;
+        const text = wrapper.querySelector('span');
+        const img = wrapper.querySelector('img');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                img.style.display = 'block';
+                text.style.display = 'none';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Hàm nộp bài tính toán kết quả chính xác tuyệt đối
+    function checkAnswers() {
+        let score = 0;
+        let total = quizQuestions.length;
+
+        quizQuestions.forEach(q => {
+            const form = document.getElementById('quizForm');
+            const selected = form.elements[`question_${q.id}`].value;
+            const block = document.getElementById(`block_${q.id}`);
+            const labels = block.querySelectorAll('.answers label');
+
+            labels.forEach(label => {
+                label.classList.remove('correct-ans', 'wrong-ans');
+                let attrVal = label.getAttribute('data-ans');
+                
+                // Chuẩn hóa chuỗi so sánh tránh lỗi dấu nháy kép
+                if (attrVal === q.correct) {
+                    label.classList.add('correct-ans'); // Tô màu xanh lá cho đáp án đúng
+                }
+                if (selected && attrVal === selected && selected !== q.correct) {
+                    label.classList.add('wrong-ans'); // Tô màu đỏ cho phương án chọn sai
+                }
+            });
+
+            if (selected === q.correct) {
+                score++;
+            }
+        });
+
+        const rBox = document.getElementById('result-box');
+        rBox.style.display = 'block';
+        rBox.innerHTML = `KẾT QUẢ BÀI LÀM: Đạt ${score} trên tổng số ${total} câu đúng! (${((score/total)*100).toFixed(1)}%)`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
